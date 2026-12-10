@@ -1,9 +1,24 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.androidx.room)
 }
+
+// Configuración que NO se sube al repositorio: se lee de local.properties.
+// Si el archivo no existe, se usan valores de ejemplo y el servicio simulado.
+val propiedadesLocales = Properties().apply {
+    val archivo = rootProject.file("local.properties")
+    if (archivo.exists()) {
+        archivo.inputStream().use { load(it) }
+    }
+}
+val apiBaseUrl: String =
+    propiedadesLocales.getProperty("api.baseUrl") ?: "https://recordatorios.ejemplo.local/api/"
+val apiKey: String = propiedadesLocales.getProperty("api.key") ?: ""
+val apiSimulado: Boolean = (propiedadesLocales.getProperty("api.simulado") ?: "true").toBoolean()
 
 android {
     namespace = "com.example.apipm"
@@ -19,6 +34,10 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+        buildConfigField("String", "API_KEY", "\"$apiKey\"")
+        buildConfigField("boolean", "USAR_SERVIDOR_SIMULADO", apiSimulado.toString())
     }
 
     buildTypes {
@@ -34,6 +53,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -57,6 +77,11 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.datastore.preferences)
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.gson)
+    implementation(libs.okhttp)
+    implementation(libs.okhttp.logging)
+    implementation(libs.gson)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

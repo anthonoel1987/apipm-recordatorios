@@ -28,6 +28,13 @@ interface RecordatorioDao {
     @Query("SELECT * FROM recordatorios WHERE id = :id AND eliminado = 0")
     fun observarPorId(id: String): Flow<RecordatorioEntity?>
 
+    // Cantidad de cambios que aún no se confirmaron en el servicio.
+    @Query(
+        "SELECT COUNT(*) FROM recordatorios WHERE propietarioId = :propietario " +
+                "AND estadoSincronizacion IN ('PENDIENTE', 'ERROR')"
+    )
+    fun observarCantidadPendientes(propietario: String): Flow<Int>
+
     // Incluye los marcados como eliminados (la sincronización los necesita).
     @Query("SELECT * FROM recordatorios WHERE id = :id")
     suspend fun obtenerPorId(id: String): RecordatorioEntity?

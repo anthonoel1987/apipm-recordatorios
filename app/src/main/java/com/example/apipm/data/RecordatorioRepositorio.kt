@@ -22,6 +22,12 @@ interface RecordatorioRepositorio {
 
     suspend fun eliminarRecordatorio(id: String)
 
+    // Sincronización con el servicio remoto
+    val sincronizando: StateFlow<Boolean>
+    val mensajeSincronizacion: StateFlow<String?>
+    fun observarPendientes(): Flow<Int>
+    fun sincronizarAhora()
+
     // Simulación de estados de la interfaz (menú «Simular»).
     val modoSimulacion: StateFlow<ModoSimulacion>
     fun cambiarModoSimulacion(modo: ModoSimulacion)

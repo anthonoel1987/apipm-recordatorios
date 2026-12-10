@@ -1,0 +1,5 @@
+api.baseUrl=https://recordatorios.ejemplo.local/api/
+# Clave de acceso del servicio (déjala vacía si no se usa).
+api.key=
+# true = usa el servicio simulado dentro de la app; false = usa la URL real.
+api.simulado=true

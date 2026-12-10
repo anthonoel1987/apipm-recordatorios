@@ -6,6 +6,7 @@ import com.example.apipm.data.local.PROPIETARIO_LOCAL
 import com.example.apipm.data.local.RecordatorioDao
 import com.example.apipm.data.mapper.toDomain
 import com.example.apipm.data.mapper.toEntity
+import com.example.apipm.data.sync.SincronizadorRecordatorios
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,15 +17,26 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 
-// Room es la fuente de verdad: la interfaz solo lee de aquí.
-// (La sincronización remota se agrega en una etapa posterior.)
+// Local-first: Room es la fuente de verdad y la interfaz solo lee de aquí.
+// Cada cambio se guarda primero en Room (funciona sin conexión) y luego
+// se pide una sincronización en segundo plano.
 class RecordatorioRepositorioLocalFirst(
     private val dao: RecordatorioDao,
+    private val sincronizador: SincronizadorRecordatorios,
     private val propietarioId: String = PROPIETARIO_LOCAL
 ) : RecordatorioRepositorio {
 
     private val _modoSimulacion = MutableStateFlow(ModoSimulacion.NORMAL)
     override val modoSimulacion: StateFlow<ModoSimulacion> = _modoSimulacion.asStateFlow()
+
+    override val sincronizando: StateFlow<Boolean> = sincronizador.sincronizando
+    override val mensajeSincronizacion: StateFlow<String?> = sincronizador.mensaje
+
+    override fun observarPendientes(): Flow<Int> = dao.observarCantidadPendientes(propietarioId)
+
+    override fun sincronizarAhora() {
+        sincronizador.solicitarSincronizacion()
+    }
 
     override fun observarRecordatorios(): Flow<List<Recordatorio>> = flow {
         if (_modoSimulacion.value == ModoSimulacion.ERROR_CARGA) {
@@ -70,11 +82,12 @@ class RecordatorioRepositorioLocalFirst(
             remoteId = existente?.remoteId
         )
         dao.insertar(entidad)
+        sincronizador.solicitarSincronizacion()
         return entidad.toDomain()
     }
 
-    // Borrado lógico: el registro desaparece de la interfaz y queda pendiente
-    // de confirmarse en el servicio remoto.
+    // Borrado lógico: desaparece de la interfaz y queda pendiente de confirmarse
+    // en el servicio; entonces se elimina definitivamente de Room.
     override suspend fun eliminarRecordatorio(id: String) {
         val existente = dao.obtenerPorId(id) ?: return
         dao.actualizar(
@@ -85,6 +98,7 @@ class RecordatorioRepositorioLocalFirst(
                 ultimoError = null
             )
         )
+        sincronizador.solicitarSincronizacion()
     }
 
     override fun cambiarModoSimulacion(modo: ModoSimulacion) {

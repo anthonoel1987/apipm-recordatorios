@@ -35,9 +35,20 @@ fun AppNavHost(
         }
 
         composable(route = Rutas.CREAR) {
-            // Guardar o cancelar regresan al destino anterior (el listado)
-            // sin agregar una nueva copia del listado al historial.
             CrearScreen(
+                idEdicion = null,
+                onGuardado = { navController.popBackStack() },
+                onCancelar = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Rutas.EDITAR,
+            arguments = listOf(navArgument(Rutas.ARG_ID) { type = NavType.StringType })
+        ) { entrada ->
+            val id = entrada.arguments?.getString(Rutas.ARG_ID)
+            CrearScreen(
+                idEdicion = id,
                 onGuardado = { navController.popBackStack() },
                 onCancelar = { navController.popBackStack() }
             )
@@ -45,14 +56,15 @@ fun AppNavHost(
 
         composable(
             route = Rutas.DETALLE,
-            arguments = listOf(
-                navArgument(Rutas.ARG_ID) { type = NavType.IntType }
-            )
+            arguments = listOf(navArgument(Rutas.ARG_ID) { type = NavType.StringType })
         ) { entrada ->
-            val id = entrada.arguments?.getInt(Rutas.ARG_ID) ?: -1
+            val id = entrada.arguments?.getString(Rutas.ARG_ID).orEmpty()
             DetalleScreen(
                 id = id,
-                onVolver = { navController.popBackStack() }
+                onVolver = { navController.popBackStack() },
+                onEditar = {
+                    navController.navigate(Rutas.editar(id)) { launchSingleTop = true }
+                }
             )
         }
     }

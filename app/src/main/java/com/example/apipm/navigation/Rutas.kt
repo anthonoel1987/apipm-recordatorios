@@ -5,10 +5,11 @@ object Rutas {
     const val LISTA = "lista"
     const val CREAR = "crear"
 
-    // Argumento de la ruta de detalle: el id del recordatorio (Int).
+    // Argumento de las rutas de detalle y edición: el id del recordatorio (texto UUID).
     const val ARG_ID = "id"
     const val DETALLE = "detalle/{$ARG_ID}"
+    const val EDITAR = "editar/{$ARG_ID}"
 
-    fun detalle(id: Int): String = "detalle/$id"
+    fun detalle(id: String): String = "detalle/$id"
+    fun editar(id: String): String = "editar/$id"
 }
-

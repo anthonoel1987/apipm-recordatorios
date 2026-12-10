@@ -7,20 +7,27 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -39,17 +46,22 @@ import com.example.apipm.ui.components.texto
 // Versión con estado: obtiene el ViewModel y observa su UiState.
 @Composable
 fun DetalleScreen(
-    id: Int,
+    id: String,
     onVolver: () -> Unit,
+    onEditar: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DetalleViewModel = viewModel(factory = DetalleViewModel.crearFactory(id))
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val errorEliminar by viewModel.errorEliminar.collectAsStateWithLifecycle()
 
     DetalleContenido(
         uiState = uiState,
+        errorEliminar = errorEliminar,
         onVolver = onVolver,
         onReintentar = viewModel::cargar,
+        onEditar = onEditar,
+        onEliminar = { viewModel.eliminar(onListo = onVolver) },
         modifier = modifier
     )
 }
@@ -59,10 +71,32 @@ fun DetalleScreen(
 @Composable
 fun DetalleContenido(
     uiState: DetalleUiState,
+    errorEliminar: String?,
     onVolver: () -> Unit,
     onReintentar: () -> Unit,
+    onEditar: () -> Unit,
+    onEliminar: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var confirmarEliminar by remember { mutableStateOf(false) }
+
+    if (confirmarEliminar) {
+        AlertDialog(
+            onDismissRequest = { confirmarEliminar = false },
+            title = { Text("Eliminar recordatorio") },
+            text = { Text("Esta acción no se puede deshacer. ¿Quieres eliminarlo?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmarEliminar = false
+                    onEliminar()
+                }) { Text("Eliminar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmarEliminar = false }) { Text("Cancelar") }
+            }
+        )
+    }
+
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -97,6 +131,9 @@ fun DetalleContenido(
 
             is DetalleUiState.Exito -> DatosRecordatorio(
                 recordatorio = uiState.recordatorio,
+                errorEliminar = errorEliminar,
+                onEditar = onEditar,
+                onEliminarClick = { confirmarEliminar = true },
                 modifier = modificadorContenido
             )
         }
@@ -106,6 +143,9 @@ fun DetalleContenido(
 @Composable
 private fun DatosRecordatorio(
     recordatorio: Recordatorio,
+    errorEliminar: String?,
+    onEditar: () -> Unit,
+    onEliminarClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colorCategoria = DatosSimulados.coloresPorCategoria[recordatorio.categoria] ?: Color.Gray
@@ -152,7 +192,32 @@ private fun DatosRecordatorio(
 
         Dato(etiqueta = "Prioridad", valor = recordatorio.prioridad.nombre, colorValor = colorPrioridad)
         Dato(etiqueta = "Estado", valor = recordatorio.estado.texto())
+        Dato(
+            etiqueta = "Fecha de vencimiento",
+            valor = recordatorio.fechaVencimiento?.toString() ?: "Sin fecha"
+        )
         Dato(etiqueta = "Ubicación", valor = recordatorio.ubicacion ?: "Sin ubicación")
+        Dato(etiqueta = "Sincronización", valor = recordatorio.estadoSincronizacion.texto())
+
+        errorEliminar?.let {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            OutlinedButton(onClick = onEliminarClick, modifier = Modifier.weight(1f)) {
+                Text("Eliminar")
+            }
+            Button(onClick = onEditar, modifier = Modifier.weight(1f)) {
+                Text("Editar")
+            }
+        }
     }
 }
 
@@ -176,4 +241,3 @@ private fun Dato(
         )
     }
 }
-

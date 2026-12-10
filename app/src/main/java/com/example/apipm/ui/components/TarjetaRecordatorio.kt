@@ -71,6 +71,9 @@ fun TarjetaRecordatorio(
                 recordatorio.ubicacion?.let {
                     Text(text = "Ubicación: $it", style = MaterialTheme.typography.bodySmall)
                 }
+                recordatorio.fechaVencimiento?.let {
+                    Text(text = "Vence: $it", style = MaterialTheme.typography.bodySmall)
+                }
                 Text(
                     text = "Prioridad: ${recordatorio.prioridad.nombre}",
                     style = MaterialTheme.typography.labelLarge,
@@ -79,6 +82,11 @@ fun TarjetaRecordatorio(
                 Text(
                     text = "Estado: ${recordatorio.estado.texto()}",
                     style = MaterialTheme.typography.labelLarge
+                )
+                Text(
+                    text = "Sincronización: ${recordatorio.estadoSincronizacion.texto()}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }

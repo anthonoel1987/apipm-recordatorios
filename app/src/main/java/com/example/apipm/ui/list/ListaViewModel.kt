@@ -6,9 +6,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.apipm.Recordatorio
+import com.example.apipm.contenedorApp
 import com.example.apipm.data.ModoSimulacion
 import com.example.apipm.data.RecordatorioRepositorio
-import com.example.apipm.data.Repositorios
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -70,8 +70,7 @@ class ListaViewModel(
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer { ListaViewModel(Repositorios.recordatorios) }
+            initializer { ListaViewModel(contenedorApp().recordatorios) }
         }
     }
 }
-

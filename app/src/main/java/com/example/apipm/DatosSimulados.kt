@@ -21,10 +21,10 @@ object DatosSimulados {
         salud to Color(0xFFE53935)
     )
 
-    // LIST: recordatorios simulados
+    // LIST: recordatorios simulados (se usan en las vistas previas)
     val recordatorios: List<Recordatorio> = listOf(
         Recordatorio(
-            id = 1,
+            id = "1",
             titulo = "Entregar informe mensual",
             descripcion = "Enviar el informe al jefe de área",
             categoria = trabajo,
@@ -33,13 +33,13 @@ object DatosSimulados {
             ubicacion = "Oficina central"
         ),
         Recordatorio(
-            id = 2,
+            id = "2",
             titulo = "Estudiar para la prueba de Kotlin",
             categoria = estudio,
             prioridad = Prioridad.Alta
         ),
         Recordatorio(
-            id = 3,
+            id = "3",
             titulo = "Comprar útiles",
             descripcion = "Cuadernos y lápices",
             categoria = personal,
@@ -48,7 +48,7 @@ object DatosSimulados {
             ubicacion = "Librería del centro"
         ),
         Recordatorio(
-            id = 4,
+            id = "4",
             titulo = "Control médico",
             descripcion = "Llevar exámenes anteriores",
             categoria = salud,
@@ -56,21 +56,21 @@ object DatosSimulados {
             ubicacion = "Cesfam"
         ),
         Recordatorio(
-            id = 5,
+            id = "5",
             titulo = "Reunión de equipo",
             categoria = trabajo,
             prioridad = Prioridad.Media,
             estado = EstadoRecordatorio.Completado
         ),
         Recordatorio(
-            id = 6,
+            id = "6",
             titulo = "Pagar cuentas del mes",
             categoria = personal,
             prioridad = Prioridad.Alta,
             estado = EstadoRecordatorio.Vencido(diasDeRetraso = 5)
         ),
         Recordatorio(
-            id = 7,
+            id = "7",
             titulo = "Leer apuntes de programación móvil",
             descripcion = "Capítulo sobre Jetpack Compose",
             categoria = estudio,

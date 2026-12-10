@@ -19,6 +19,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,16 +36,19 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.apipm.Categoria
 import com.example.apipm.Prioridad
 import com.example.apipm.ui.components.CampoTextoValidado
+import com.example.apipm.ui.components.PantallaCargando
+import com.example.apipm.ui.components.PantallaVacia
 import com.example.apipm.ui.components.SelectorOpciones
 
 // Versión con estado: obtiene el ViewModel, observa su UiState y avisa
-// cuando el guardado terminó con éxito.
+// cuando el guardado terminó con éxito. Si idEdicion no es null, edita.
 @Composable
 fun CrearScreen(
+    idEdicion: String?,
     onGuardado: () -> Unit,
     onCancelar: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: CrearViewModel = viewModel(factory = CrearViewModel.Factory)
+    viewModel: CrearViewModel = viewModel(factory = CrearViewModel.crearFactory(idEdicion))
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -61,6 +65,8 @@ fun CrearScreen(
         onDescripcionChange = viewModel::onDescripcionChange,
         onCategoriaSeleccionada = viewModel::onCategoriaSeleccionada,
         onPrioridadSeleccionada = viewModel::onPrioridadSeleccionada,
+        onFechaChange = viewModel::onFechaChange,
+        onCompletadoChange = viewModel::onCompletadoChange,
         onGuardar = viewModel::guardar,
         onReintentar = viewModel::guardar,
         onCancelar = onCancelar,
@@ -77,6 +83,8 @@ fun CrearContenido(
     onDescripcionChange: (String) -> Unit,
     onCategoriaSeleccionada: (Categoria) -> Unit,
     onPrioridadSeleccionada: (Prioridad) -> Unit,
+    onFechaChange: (String) -> Unit,
+    onCompletadoChange: (Boolean) -> Unit,
     onGuardar: () -> Unit,
     onReintentar: () -> Unit,
     onCancelar: () -> Unit,
@@ -89,7 +97,9 @@ fun CrearContenido(
         modifier = modifier,
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Nuevo recordatorio") },
+                title = {
+                    Text(if (uiState.esEdicion) "Editar recordatorio" else "Nuevo recordatorio")
+                },
                 navigationIcon = {
                     TextButton(onClick = onCancelar, enabled = !uiState.enviando) {
                         Text("← Volver")
@@ -98,83 +108,123 @@ fun CrearContenido(
             )
         }
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .padding(innerPadding)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            CampoTextoValidado(
-                valor = uiState.titulo,
-                onValorChange = onTituloChange,
-                etiqueta = "Título",
-                mensajeError = uiState.errores[CampoFormulario.TITULO],
-                enabled = !uiState.enviando
+        when {
+            uiState.cargandoInicial -> PantallaCargando(
+                modifier = Modifier
+                    .padding(innerPadding)
+                    .fillMaxSize()
             )
 
-            CampoTextoValidado(
-                valor = uiState.descripcion,
-                onValorChange = onDescripcionChange,
-                etiqueta = "Descripción (opcional)",
-                mensajeError = uiState.errores[CampoFormulario.DESCRIPCION],
-                textoAyuda = "${uiState.descripcion.length}/${CrearViewModel.DESCRIPCION_MAXIMA}",
-                enabled = !uiState.enviando,
-                lineas = 3
+            uiState.noEncontrado -> PantallaVacia(
+                titulo = "Recordatorio no encontrado",
+                mensaje = "No existe un recordatorio con ese identificador.",
+                modifier = Modifier
+                    .padding(innerPadding)
+                    .fillMaxSize(),
+                textoAccion = "Volver",
+                onAccion = onCancelar
             )
 
-            SelectorOpciones(
-                titulo = "Categoría",
-                opciones = uiState.opcionesCategoria,
-                seleccion = uiState.categoria,
-                etiqueta = { it.nombre },
-                onSeleccionar = onCategoriaSeleccionada,
-                mensajeError = uiState.errores[CampoFormulario.CATEGORIA],
-                enabled = !uiState.enviando
-            )
+            else -> Column(
+                modifier = Modifier
+                    .padding(innerPadding)
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                CampoTextoValidado(
+                    valor = uiState.titulo,
+                    onValorChange = onTituloChange,
+                    etiqueta = "Título",
+                    mensajeError = uiState.errores[CampoFormulario.TITULO],
+                    enabled = !uiState.enviando
+                )
 
-            SelectorOpciones(
-                titulo = "Prioridad",
-                opciones = uiState.opcionesPrioridad,
-                seleccion = uiState.prioridad,
-                etiqueta = { it.nombre },
-                onSeleccionar = onPrioridadSeleccionada,
-                mensajeError = uiState.errores[CampoFormulario.PRIORIDAD],
-                enabled = !uiState.enviando
-            )
+                CampoTextoValidado(
+                    valor = uiState.descripcion,
+                    onValorChange = onDescripcionChange,
+                    etiqueta = "Descripción (opcional)",
+                    mensajeError = uiState.errores[CampoFormulario.DESCRIPCION],
+                    textoAyuda = "${uiState.descripcion.length}/${CrearViewModel.DESCRIPCION_MAXIMA}",
+                    enabled = !uiState.enviando,
+                    lineas = 3
+                )
 
-            uiState.errorGuardado?.let { mensaje ->
-                MensajeErrorGuardado(mensaje = mensaje, onReintentar = onReintentar)
-            }
+                CampoTextoValidado(
+                    valor = uiState.fechaVencimiento,
+                    onValorChange = onFechaChange,
+                    etiqueta = "Fecha de vencimiento (opcional)",
+                    mensajeError = uiState.errores[CampoFormulario.FECHA],
+                    textoAyuda = "Formato AAAA-MM-DD",
+                    enabled = !uiState.enviando
+                )
 
-            if (uiState.enviando) {
+                SelectorOpciones(
+                    titulo = "Categoría",
+                    opciones = uiState.opcionesCategoria,
+                    seleccion = uiState.categoria,
+                    etiqueta = { it.nombre },
+                    onSeleccionar = onCategoriaSeleccionada,
+                    mensajeError = uiState.errores[CampoFormulario.CATEGORIA],
+                    enabled = !uiState.enviando
+                )
+
+                SelectorOpciones(
+                    titulo = "Prioridad",
+                    opciones = uiState.opcionesPrioridad,
+                    seleccion = uiState.prioridad,
+                    etiqueta = { it.nombre },
+                    onSeleccionar = onPrioridadSeleccionada,
+                    mensajeError = uiState.errores[CampoFormulario.PRIORIDAD],
+                    enabled = !uiState.enviando
+                )
+
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Marcar como completado")
+                    Switch(
+                        checked = uiState.completado,
+                        onCheckedChange = onCompletadoChange,
+                        enabled = !uiState.enviando
+                    )
+                }
+
+                uiState.errorGuardado?.let { mensaje ->
+                    MensajeErrorGuardado(mensaje = mensaje, onReintentar = onReintentar)
+                }
+
+                if (uiState.enviando) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                        Text("Guardando recordatorio...")
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    CircularProgressIndicator(modifier = Modifier.size(24.dp))
-                    Text("Guardando recordatorio...")
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onCancelar,
-                    enabled = !uiState.enviando,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("Cancelar")
-                }
-                Button(
-                    onClick = onGuardar,
-                    enabled = uiState.puedeGuardar,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("Guardar")
+                    OutlinedButton(
+                        onClick = onCancelar,
+                        enabled = !uiState.enviando,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Cancelar")
+                    }
+                    Button(
+                        onClick = onGuardar,
+                        enabled = uiState.puedeGuardar,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Guardar")
+                    }
                 }
             }
         }

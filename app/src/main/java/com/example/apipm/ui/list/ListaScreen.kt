@@ -40,7 +40,7 @@ import com.example.apipm.ui.theme.ApipmTheme
 @Composable
 fun ListaScreen(
     onCrearRecordatorio: () -> Unit,
-    onAbrirDetalle: (Int) -> Unit,
+    onAbrirDetalle: (String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ListaViewModel = viewModel(factory = ListaViewModel.Factory)
 ) {
@@ -69,7 +69,7 @@ fun ListaContenido(
     onReintentar: () -> Unit,
     onCambiarModo: (ModoSimulacion) -> Unit,
     onCrearRecordatorio: () -> Unit,
-    onAbrirDetalle: (Int) -> Unit,
+    onAbrirDetalle: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var menuAbierto by remember { mutableStateOf(false) }
@@ -147,7 +147,7 @@ fun ListaContenido(
 private fun ListaRecordatorios(
     estado: ListaUiState.Contenido,
     onFiltroSeleccionado: (Filtro) -> Unit,
-    onAbrirDetalle: (Int) -> Unit,
+    onAbrirDetalle: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier) {

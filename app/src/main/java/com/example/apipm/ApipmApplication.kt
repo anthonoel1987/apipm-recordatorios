@@ -7,18 +7,24 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import com.example.apipm.data.RecordatorioRepositorio
 import com.example.apipm.data.RecordatorioRepositorioLocalFirst
 import com.example.apipm.data.local.AppDatabase
+import com.example.apipm.data.preferences.PreferenciasRepositorio
+import com.example.apipm.data.preferences.dataStorePreferencias
 
 class ApipmApplication : Application() {
     val contenedor: ContenedorApp by lazy { ContenedorApp(this) }
 }
 
-// Crea una sola vez las dependencias compartidas (base de datos, repositorio...).
+// Crea una sola vez las dependencias compartidas (base de datos, repositorios...).
 class ContenedorApp(private val contexto: Context) {
 
     private val baseDatos: AppDatabase by lazy { AppDatabase.obtener(contexto) }
 
     val recordatorios: RecordatorioRepositorio by lazy {
         RecordatorioRepositorioLocalFirst(baseDatos.recordatorioDao())
+    }
+
+    val preferencias: PreferenciasRepositorio by lazy {
+        PreferenciasRepositorio(contexto.dataStorePreferencias)
     }
 }
 

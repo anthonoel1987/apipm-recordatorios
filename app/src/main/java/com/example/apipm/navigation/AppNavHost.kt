@@ -11,6 +11,7 @@ import androidx.navigation.navArgument
 import com.example.apipm.ui.create.CrearScreen
 import com.example.apipm.ui.detail.DetalleScreen
 import com.example.apipm.ui.list.ListaScreen
+import com.example.apipm.ui.settings.AjustesScreen
 
 // Grafo de navegación de la aplicación.
 @Composable
@@ -30,6 +31,9 @@ fun AppNavHost(
                 },
                 onAbrirDetalle = { id ->
                     navController.navigate(Rutas.detalle(id)) { launchSingleTop = true }
+                },
+                onAbrirAjustes = {
+                    navController.navigate(Rutas.AJUSTES) { launchSingleTop = true }
                 }
             )
         }
@@ -66,6 +70,10 @@ fun AppNavHost(
                     navController.navigate(Rutas.editar(id)) { launchSingleTop = true }
                 }
             )
+        }
+
+        composable(route = Rutas.AJUSTES) {
+            AjustesScreen(onVolver = { navController.popBackStack() })
         }
     }
 }

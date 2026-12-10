@@ -5,10 +5,14 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.apipm.EstadoRecordatorio
 import com.example.apipm.Recordatorio
 import com.example.apipm.contenedorApp
 import com.example.apipm.data.ModoSimulacion
 import com.example.apipm.data.RecordatorioRepositorio
+import com.example.apipm.data.preferences.OrdenLista
+import com.example.apipm.data.preferences.PreferenciasRepositorio
+import com.example.apipm.data.preferences.PreferenciasUsuario
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -22,7 +26,8 @@ import kotlinx.coroutines.flow.update
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ListaViewModel(
-    private val repositorio: RecordatorioRepositorio
+    private val repositorio: RecordatorioRepositorio,
+    private val preferencias: PreferenciasRepositorio
 ) : ViewModel() {
 
     private val filtroSeleccionado = MutableStateFlow(Filtro.TODOS)
@@ -32,8 +37,11 @@ class ListaViewModel(
 
     val uiState: StateFlow<ListaUiState> = reintentos
         .flatMapLatest {
-            repositorio.observarRecordatorios()
-                .combine(filtroSeleccionado) { lista, filtro -> construirEstado(lista, filtro) }
+            combine(
+                repositorio.observarRecordatorios(),
+                filtroSeleccionado,
+                preferencias.preferencias
+            ) { lista, filtro, prefs -> construirEstado(lista, filtro, prefs) }
                 .onStart { emit(ListaUiState.Cargando) }
                 .catch { error ->
                     emit(ListaUiState.Error(error.message ?: "Ocurrió un error inesperado"))
@@ -47,12 +55,30 @@ class ListaViewModel(
 
     val modoSimulacion: StateFlow<ModoSimulacion> = repositorio.modoSimulacion
 
-    private fun construirEstado(lista: List<Recordatorio>, filtro: Filtro): ListaUiState =
-        if (lista.isEmpty()) {
-            ListaUiState.Vacio
+    private fun construirEstado(
+        lista: List<Recordatorio>,
+        filtro: Filtro,
+        prefs: PreferenciasUsuario
+    ): ListaUiState {
+        if (lista.isEmpty()) return ListaUiState.Vacio
+
+        // Preferencia: mostrar u ocultar los completados.
+        val visibles = if (prefs.mostrarCompletados) {
+            lista
         } else {
-            ListaUiState.Contenido(filtro = filtro, recordatorios = filtro.aplicar(lista))
+            lista.filter { it.estado !is EstadoRecordatorio.Completado }
         }
+
+        // Preferencia: orden de la lista.
+        val ordenados = when (prefs.orden) {
+            OrdenLista.CREACION -> visibles
+            OrdenLista.TITULO -> visibles.sortedBy { it.titulo.lowercase() }
+            OrdenLista.FECHA_VENCIMIENTO ->
+                visibles.sortedBy { it.fechaVencimiento?.toEpochDay() ?: Long.MAX_VALUE }
+        }
+
+        return ListaUiState.Contenido(filtro = filtro, recordatorios = filtro.aplicar(ordenados))
+    }
 
     fun seleccionarFiltro(filtro: Filtro) {
         filtroSeleccionado.value = filtro
@@ -70,7 +96,10 @@ class ListaViewModel(
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer { ListaViewModel(contenedorApp().recordatorios) }
+            initializer {
+                val contenedor = contenedorApp()
+                ListaViewModel(contenedor.recordatorios, contenedor.preferencias)
+            }
         }
     }
 }

@@ -41,6 +41,7 @@ import com.example.apipm.ui.theme.ApipmTheme
 fun ListaScreen(
     onCrearRecordatorio: () -> Unit,
     onAbrirDetalle: (String) -> Unit,
+    onAbrirAjustes: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ListaViewModel = viewModel(factory = ListaViewModel.Factory)
 ) {
@@ -55,6 +56,7 @@ fun ListaScreen(
         onCambiarModo = viewModel::cambiarModoSimulacion,
         onCrearRecordatorio = onCrearRecordatorio,
         onAbrirDetalle = onAbrirDetalle,
+        onAbrirAjustes = onAbrirAjustes,
         modifier = modifier
     )
 }
@@ -70,6 +72,7 @@ fun ListaContenido(
     onCambiarModo: (ModoSimulacion) -> Unit,
     onCrearRecordatorio: () -> Unit,
     onAbrirDetalle: (String) -> Unit,
+    onAbrirAjustes: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var menuAbierto by remember { mutableStateOf(false) }
@@ -79,6 +82,9 @@ fun ListaContenido(
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text("Mis recordatorios") },
+                navigationIcon = {
+                    TextButton(onClick = onAbrirAjustes) { Text("Ajustes") }
+                },
                 actions = {
                     // Menú para simular los estados de la consigna 3
                     Box {
@@ -196,7 +202,8 @@ private fun ListaContenidoPreview() {
             onReintentar = {},
             onCambiarModo = {},
             onCrearRecordatorio = {},
-            onAbrirDetalle = {}
+            onAbrirDetalle = {},
+            onAbrirAjustes = {}
         )
     }
 }
